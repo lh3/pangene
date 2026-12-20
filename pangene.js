@@ -1198,6 +1198,10 @@ function pg_cmd_gfa2matrix(args) {
 	let paralog = {};
 	if (fn_clstr != null) {
 		let m, a = [];
+		let find_root = function(x) {
+			while (x in paralog) x = paralog[x];
+			return x;
+		};
 		let process_b = function(b) {
 			let sel = -1;
 			if (b.length == 0) return;
@@ -1211,11 +1215,18 @@ function pg_cmd_gfa2matrix(args) {
 				}
 			}
 			if (sel >= 0) {
+				const sel_gene = b[sel][0].split(":")[0];
+				const sel_root = find_root(sel_gene);
 				for (let i = 0; i < b.length; ++i) {
 					if (i == sel) continue;
-					paralog[b[i][0].split(":")[0]] = b[sel][0].split(":")[0];
+					const gene = b[i][0].split(":")[0];
+					if (gene == sel_gene) continue;
 					if (print_cd)
-						print(b[i][0].split(":")[0], b[sel][0].split(":")[0]);
+						print(gene, sel_gene);
+					if (g.segname[gene] == null) continue;
+					const g_root = find_root(gene);
+					if (g_root != sel_root)
+						paralog[g_root] = sel_root;
 				}
 			}
 		}
@@ -1232,7 +1243,7 @@ function pg_cmd_gfa2matrix(args) {
 		for (let i = 0; i < g.seg.length; ++i)
 			name2id[g.seg[i].name] = i;
 		for (const g in paralog) {
-			const p = paralog[g];
+			const p = find_root(g);
 			if (!(g in name2id) || !(p in name2id)) continue;
 			const gid = name2id[g];
 			const pid = name2id[p];
